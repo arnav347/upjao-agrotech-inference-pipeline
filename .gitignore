@@ -29,9 +29,8 @@ load_tests/results/
 # OS
 Thumbs.db
 
-# Large media files
+# Large source recordings (compressed version committed as demo_video.mp4)
 *.mov
-*.mp4
 
 # Cursor
 .cursor/
