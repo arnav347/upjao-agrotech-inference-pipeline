@@ -1,0 +1,45 @@
+services:
+  triton:
+    image: nvcr.io/nvidia/tritonserver:23.10-py3-min
+    platform: linux/amd64
+    command: tritonserver --model-repository=/models
+    volumes:
+      - ./triton_models:/models
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/v2/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+    shm_size: "1g"
+
+  fastapi:
+    build: ./fastapi_app
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./triton_models:/models
+    environment:
+      - TRITON_URL=triton:8000
+      - MODEL_NAME=yolov8n
+      - MODEL_VERSION=1
+      - CONFIDENCE_THRESHOLD=0.5
+      - NMS_IOU_THRESHOLD=0.45
+      - MAX_BATCH_SIZE=8
+      - INFERENCE_TIMEOUT_S=30.0
+      - MAX_THREAD_WORKERS=20
+      - LOG_LEVEL=INFO
+    restart: on-failure
+
+  streamlit:
+    build: ./streamlit_app
+    ports:
+      - "8501:8501"
+    environment:
+      - FASTAPI_URL=http://fastapi:8080
+    depends_on:
+      - fastapi
